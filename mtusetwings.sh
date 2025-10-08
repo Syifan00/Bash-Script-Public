@@ -3,32 +3,33 @@ set -e
 
 MTU_VALUE=1300
 PTERO_CONFIG="/etc/pterodactyl/config.yml"
+PTERO_CONFIG_KEY="network_mtu"
 PTERO_NETWORK_NAME="pterodactyl_nw"
 
 info() {
-    echo -e "\e[34m[INFO]\e[0m $1"
+    echo "[INFO] $1"
 }
 
 success() {
-    echo -e "\e[32m[SUCCESS]\e[0m $1"
+    echo "[SUCCESS] $1"
 }
 
 warning() {
-    echo -e "\e[33m[WARN]\e[0m $1"
+    echo "[WARN] $1"
 }
 
 error() {
-    echo -e "\e[31m[ERROR]\e[0m $1" >&2
+    echo "[ERROR] $1" >&2
     exit 1
 }
 
 if [ "$(id -u)" -ne 0 ]; then
-   error "This script must be run as root."
+   error "This script must be run as root. Try 'sudo ./script_name.sh'"
 fi
 
 clear
 echo "======================================================"
-echo "    Pterodactyl MTU Configuration Script"
+echo "    Pterodactyl MTU Configuration Script (Final Version)"
 echo "======================================================"
 echo
 
@@ -40,12 +41,12 @@ fi
 cp "$PTERO_CONFIG" "$PTERO_CONFIG.bak.$(date +%s)"
 info "File $PTERO_CONFIG has been backed up."
 
-if grep -qP '^\s+network:\s*\n(\s+.*\n)*?\s+mtu:' "$PTERO_CONFIG"; then
-    sed -i "s/^\(\s*mtu:\s*\).*/\1$MTU_VALUE/" "$PTERO_CONFIG"
-    success "Existing MTU value in $PTERO_CONFIG has been changed to $MTU_VALUE."
+if grep -qP "^\s*$PTERO_CONFIG_KEY:" "$PTERO_CONFIG"; then
+    sed -i "s/^\(\s*$PTERO_CONFIG_KEY:\s*\).*/\1$MTU_VALUE/" "$PTERO_CONFIG"
+    success "Existing '$PTERO_CONFIG_KEY' value in $PTERO_CONFIG has been changed to $MTU_VALUE."
 else
-    sed -i "/^\s*name: $PTERO_NETWORK_NAME/a \ \ \ \ \ \ mtu: $MTU_VALUE" "$PTERO_CONFIG"
-    success "Line 'mtu: $MTU_VALUE' has been added to $PTERO_CONFIG."
+    sed -i "/^\s*docker:/a \ \ $PTERO_CONFIG_KEY: $MTU_VALUE" "$PTERO_CONFIG"
+    success "Line '$PTERO_CONFIG_KEY: $MTU_VALUE' has been added to $PTERO_CONFIG."
 fi
 
 info "Applying changes. This will temporarily stop Wings and all containers."
@@ -76,7 +77,7 @@ info "Checking current MTU status (waiting a few seconds for the interface to ap
 sleep 5
 
 echo "------------------------------------------------------"
-ip addr show pterodactyl0 | grep --color=always "mtu $MTU_VALUE" || echo "Interface pterodactyl0 not found or MTU has not changed."
+ip addr show pterodactyl0 | grep "mtu $MTU_VALUE" || echo "Interface pterodactyl0 not found or MTU has not changed."
 echo "------------------------------------------------------"
 warning "MAKE SURE the 'pterodactyl0' interface above shows 'mtu $MTU_VALUE'."
 success "Process finished."
